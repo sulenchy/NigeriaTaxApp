@@ -1,21 +1,25 @@
-import React from "react";
-import { View, Text, StyleSheet, Dimensions, ScrollView } from "react-native";
-import { PieChart } from "react-native-chart-kit";
+// screens/ResultScreen.js
+import React from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Dimensions,
+  ScrollView,
+  TouchableOpacity,
+  Platform,
+} from 'react-native';
+import { PieChart } from 'react-native-chart-kit';
 
+// The tax calculation logic remains the same.
 function calculateTax(inputs) {
   const { salary, pension, nhf, insurance, nhis } = inputs;
-
-  // Reliefs
   const CRA = 200000 + 0.2 * salary;
   const totalReliefs = CRA + pension + nhf + insurance + nhis;
-
-  // Taxable income
   const taxable = Math.max(salary - totalReliefs, 0);
 
-  // PIT bands
   let remaining = taxable;
   let tax = 0;
-
   const bands = [
     { limit: 300000, rate: 0.07 },
     { limit: 300000, rate: 0.11 },
@@ -42,63 +46,174 @@ function calculateTax(inputs) {
   };
 }
 
-export default function ResultScreen({ route }) {
+const ResultScreen = ({ route, navigation }) => {
   const { inputs } = route.params;
   const result = calculateTax(inputs);
 
+  const formatCurrency = (value) => {
+    return `₦${value.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,')}`;
+  };
+
   const chartData = [
     {
-      name: "Net Income",
-      amount: result.net,
-      color: "#4CAF50",
-      legendFontColor: "#333",
+      name: 'Net Income',
+      amount: result.net > 0 ? result.net : 0,
+      color: '#008751', // Nigerian Green
+      legendFontColor: '#333',
       legendFontSize: 14,
     },
     {
-      name: "Tax",
-      amount: result.tax,
-      color: "#F44336",
-      legendFontColor: "#333",
+      name: 'Annual Tax',
+      amount: result.tax > 0 ? result.tax : 0,
+      color: '#F44336', // A contrasting red for tax
+      legendFontColor: '#333',
       legendFontSize: 14,
     },
     {
-      name: "Reliefs",
-      amount: result.reliefs,
-      color: "#2196F3",
-      legendFontColor: "#333",
+      name: 'Total Reliefs',
+      amount: result.reliefs > 0 ? result.reliefs : 0,
+      color: '#2E7D32', // A darker green
+      legendFontColor: '#333',
       legendFontSize: 14,
     },
   ];
 
+  const ResultRow = ({ label, value }) => (
+    <View style={styles.row}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={styles.rowValue}>{value}</Text>
+    </View>
+  );
+
   return (
     <ScrollView style={styles.container}>
-      <Text style={styles.title}>Tax Results</Text>
-      <Text>Gross Income: ₦{result.gross.toFixed(2)}</Text>
-      <Text>Total Reliefs: ₦{result.reliefs.toFixed(2)}</Text>
-      <Text>Taxable Income: ₦{result.taxable.toFixed(2)}</Text>
-      <Text>Annual Tax: ₦{result.tax.toFixed(2)}</Text>
-      <Text>Monthly PAYE: ₦{result.monthly.toFixed(2)}</Text>
-      <Text>Net Income: ₦{result.net.toFixed(2)}</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>Tax Breakdown</Text>
+      </View>
 
-      <Text style={styles.chartTitle}>Income Breakdown</Text>
-      <PieChart
-        data={chartData}
-        width={Dimensions.get("window").width - 20}
-        height={220}
-        chartConfig={{
-          color: (opacity = 1) => `rgba(0, 0, 0, ${opacity})`,
-        }}
-        accessor="amount"
-        backgroundColor="transparent"
-        paddingLeft="15"
-        absolute
-      />
+      <View style={styles.card}>
+        <ResultRow label="Gross Annual Income" value={formatCurrency(result.gross)} />
+        <ResultRow label="Total Reliefs" value={formatCurrency(result.reliefs)} />
+        <ResultRow label="Taxable Income" value={formatCurrency(result.taxable)} />
+        <View style={styles.separator} />
+        <ResultRow label="Annual Tax (PAYE)" value={formatCurrency(result.tax)} />
+        <ResultRow label="Monthly Tax (PAYE)" value={formatCurrency(result.monthly)} />
+        <View style={styles.separator} />
+        <View style={[styles.row, styles.netIncomeRow]}>
+          <Text style={[styles.rowLabel, styles.netIncomeText]}>Net Annual Income</Text>
+          <Text style={[styles.rowValue, styles.netIncomeText]}>{formatCurrency(result.net)}</Text>
+        </View>
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.chartTitle}>Income Distribution</Text>
+        <PieChart
+          data={chartData}
+          width={Dimensions.get('window').width - 80} // Adjust width for padding
+          height={220}
+          chartConfig={{
+            color: (opacity = 1) => `rgba(0, 86, 0, ${opacity})`,
+          }}
+          accessor="amount"
+          backgroundColor="transparent"
+          paddingLeft="15"
+          absolute
+        />
+      </View>
+
+      <TouchableOpacity
+        style={styles.button}
+        onPress={() => navigation.goBack()}
+      >
+        <Text style={styles.buttonText}>Calculate Again</Text>
+      </TouchableOpacity>
     </ScrollView>
   );
-}
+};
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 20 },
-  title: { fontSize: 22, marginBottom: 15, textAlign: "center" },
-  chartTitle: { marginTop: 20, fontSize: 18, textAlign: "center", fontWeight: "bold" },
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  header: {
+    paddingTop: Platform.OS === 'ios' ? 60 : 40,
+    paddingBottom: 20,
+    alignItems: 'center',
+    backgroundColor: '#F5F5F5',
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#005600',
+  },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 10,
+    padding: 20,
+    marginHorizontal: 20,
+    marginTop: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3.84,
+    elevation: 3,
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  rowLabel: {
+    fontSize: 16,
+    color: '#555',
+  },
+  rowValue: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+  },
+  separator: {
+    height: 1,
+    backgroundColor: '#E0E0E0',
+    marginVertical: 10,
+  },
+  netIncomeRow: {
+    backgroundColor: '#E8F5E9', // Light green background
+    padding: 10,
+    borderRadius: 5,
+    marginTop: 5,
+  },
+  netIncomeText: {
+    color: '#005600',
+    fontWeight: 'bold',
+    fontSize: 18,
+  },
+  chartTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#005600',
+    textAlign: 'center',
+    marginBottom: 15,
+  },
+  button: {
+    backgroundColor: '#008751',
+    paddingVertical: 15,
+    borderRadius: 10,
+    alignItems: 'center',
+    margin: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    elevation: 5,
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '600',
+  },
 });
+
+export default ResultScreen;

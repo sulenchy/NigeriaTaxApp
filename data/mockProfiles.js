@@ -1,4 +1,4 @@
-export const testProfiles = [
+export const mockProfiles = [
   {
     id: "low_income",
     name: "Low Income Earner (₦100k)",
